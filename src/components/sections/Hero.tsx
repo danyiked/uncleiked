@@ -1,106 +1,73 @@
-'use client';
+"use client";
 
-import SpatialSection from '@/components/three/SpatialSection';
-import VoxelHero from '@/components/three/VoxelHero';
-import { useGSAP } from '@/lib/gsap';
-import gsap from 'gsap';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, Download, Globe2 } from "lucide-react";
+import { gsap, useGSAP } from "@/lib/gsap";
+import Cube from "../three/Cube";
+import Intro from "../three/Intro";
+import Socials from "../Socials";
+
+function LagosTime() {
+  const clock = useRef<HTMLTimeElement>(null);
+  useEffect(() => {
+    const format = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", timeStyle: "medium" });
+    const update = () => {
+      const now = new Date();
+      clock.current!.dateTime = now.toISOString();
+      clock.current!.textContent = format.format(now);
+    };
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="location">
+      <Globe2 size={18} aria-hidden="true" /> Lagos, NG
+      <span><time ref={clock} /> WAT</span>
+    </div>
+  );
+}
 
 export default function Hero() {
-  const containerRef = useRef<HTMLDivElement>(null!);
-  const name1 = "DANIEL AMECHI";
-  const name2 = "IKEDIASHI";
-
-  const splitText = (text: string) => {
-    return text.split("").map((char, i) => (
-      <span 
-        key={i} 
-        className="letter inline-block hover:text-primary transition-colors duration-200 cursor-default"
-        onMouseEnter={(e) => {
-          gsap.to(e.currentTarget, {
-            scale: 1.3,
-            y: -10,
-            duration: 0.3,
-            ease: "back.out(3)"
-          });
-        }}
-        onMouseLeave={(e) => {
-          gsap.to(e.currentTarget, {
-            scale: 1,
-            y: 0,
-            duration: 0.5,
-            ease: "elastic.out(1, 0.3)"
-          });
-        }}
-      >
-        {char === " " ? "\u00A0" : char}
-      </span>
-    ));
-  };
-
+  const hero = useRef<HTMLElement>(null);
+  const [intro, setIntro] = useState<"playing" | "leaving" | "done">("playing");
+  const waiting = intro === "playing";
   useGSAP(() => {
-    const tl = gsap.timeline({ defaults: { ease: 'power4.out', duration: 1.5 } });
-    
-    tl.from('.letter', { 
-      y: 100, 
-      opacity: 0, 
-      rotateX: -90,
-      stagger: 0.03,
-      delay: 0.5
-    })
-    .from('.hero-subtitle', { 
-      y: 20, 
-      opacity: 0,
-      duration: 1
-    }, '-=0.5');
-
-    // Liquid Effect GSAP Animation
-    gsap.to('#liquid-filter feTurbulence', {
-      attr: { baseFrequency: '0.02 0.05' },
-      duration: 3,
-      repeat: -1,
-      yoyo: true,
-      ease: "sine.inOut"
+    if (waiting) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.timeline({ defaults: { ease: "power4.out" } })
+        .from(".name-line > span", { yPercent: 108, rotation: 4, transformOrigin: "0% 100%", stagger: .09, duration: .92 })
+        .from(".sculpture", { scale: .84, rotate: 8, opacity: 0, duration: 1.12 }, 0)
+        .from(".hero-intro, .hero-actions", { opacity: 0, y: 15, stagger: .08, duration: .65 }, .25);
     });
-
-  }, { scope: containerRef });
+    return () => mm.revert();
+  }, { scope: hero, dependencies: [waiting] });
 
   return (
-    <SpatialSection
-      id="hero"
-      scene={<VoxelHero />}
-      className="relative overflow-hidden"
-    >
-      <svg className="absolute w-0 h-0">
-        <filter id="liquid-filter">
-          <feTurbulence type="fractalNoise" baseFrequency="0.01" numOctaves="2" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="15" />
-        </filter>
-      </svg>
-
-      <div ref={containerRef} className="hero-content relative z-10 w-full h-full flex flex-col items-center justify-center px-4 pointer-events-none">
-        <div className="text-center space-y-6">
-          <div 
-            style={{ filter: "url(#liquid-filter)" }}
-            className="flex flex-col items-center pointer-events-auto"
-          >
-            <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.8] mb-2 text-foreground">
-              {splitText(name1)}
+    <section id="home" ref={hero} className="hero" aria-label="Introduction">
+      {intro !== "done" && <Intro onReveal={() => setIntro("leaving")} onFinish={() => setIntro("done")} />}
+      <div className="wrap hero-inner">
+        <div className="hero-stage">
+          <div className="hero-copy">
+            <div className="availability">Available for work</div>
+            <h1 aria-label="Daniel Ikediashi">
+              <span className="name-line"><span>Daniel</span></span>
+              <span className="name-line"><span>Ikediashi<span className="period" /></span></span>
             </h1>
-            <h1 className="text-5xl md:text-8xl font-light uppercase tracking-tight leading-[0.8] mb-8 text-primary italic">
-              {splitText(name2)}
-            </h1>
+            <p className="hero-intro">Full-stack developer and visual designer building interactive experiences for the web.</p>
+            <div className="hero-actions">
+              <a className="pill primary" href="#work">View my work <ArrowDown size={19} /></a>
+              <a className="pill secondary" href="/Daniel-Ikediashi-Resume.pdf" download>Résumé <Download size={17} /></a>
+            </div>
           </div>
-          <p className="hero-subtitle text-lg md:text-2xl font-mono tracking-[0.3em] uppercase max-w-2xl mx-auto text-foreground/50">
-            Creative Fullstack Developer | Portfolio v2026.1
-          </p>
+          <Cube waiting={waiting} />
+        </div>
+        <div className="hero-base">
+          <Socials />
+          <LagosTime />
         </div>
       </div>
-      
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 font-mono text-xs opacity-30 animate-bounce text-foreground">
-        <span>Scroll Case Study</span>
-        <div className="w-px h-10 bg-current" />
-      </div>
-    </SpatialSection>
+    </section>
   );
 }

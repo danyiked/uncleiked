@@ -1,17 +1,20 @@
+import Header from "@/components/Header";
 import Hero from "@/components/sections/Hero";
+import Work from "@/components/sections/Work";
 import About from "@/components/sections/About";
-import TechStack from "@/components/sections/TechStack";
 import Contact from "@/components/sections/Contact";
-import Footer from "@/components/sections/Footer";
 
 export default function Home() {
   return (
-    <main className="relative flex flex-col">
-      <Hero />
-      <About />
-      <TechStack />
+    <>
+      <a className="skip-link" href="#work">Skip to work</a>
+      <Header />
+      <main>
+        <Hero />
+        <Work />
+        <About />
+      </main>
       <Contact />
-      <Footer />
-    </main>
+    </>
   );
 }
